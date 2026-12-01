@@ -25,7 +25,7 @@
 - Setup and docs/CLIENTS.md: Codex needs `tool_timeout_sec = 180` (its default of 60 s is shorter than the permission window); OpenCode has its own entry.
 
 **Releases**
-- Every released file (zips, signed `.xpi`, helper, npm tarball) has a signed build-provenance attestation, so you can check it was built from the tagged source by the release workflow: `gh attestation verify` (docs/RELEASE.md). npm releases come from CI with trusted publishing and npm provenance; the store build can be submitted to AMO from CI.
+- Every released file (zips, signed `.xpi`, helper, npm tarball) has a signed build-provenance attestation, so you can check it was built from the tagged source by the release workflow: `gh attestation verify` (docs/RELEASE.md). Once set up (docs/RELEASE.md), npm releases can be published from CI with trusted publishing and npm provenance, and the store build can be submitted to AMO from CI.
 
 ## 0.8.1 (2026-11-17)
 

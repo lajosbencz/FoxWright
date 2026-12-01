@@ -18,8 +18,8 @@ The code side is automated. What's left needs your accounts. `X.Y.Z` below is th
    npm install && npm install --prefix host   # refresh the lockfiles
    git commit -am "X.Y.Z" && git tag vX.Y.Z && git push && git push --tags
    ```
-4. The tag starts `.github/workflows/release.yml`. It builds and lints everything once, attests every file, creates a GitHub release with `foxwright-store-X.Y.Z.zip`, `foxwright-full-X.Y.Z.zip` and `foxwright-source-X.Y.Z.zip` and the CHANGELOG section as notes, and, once the one-time setup below is done, also signs the full build, submits the store build to AMO and publishes to npm. If a later job fails, use **Re-run failed jobs** (the built files are kept for 3 days); a full re-run would rebuild, and AMO refuses the same version twice.
-5. With `AMO_PUBLISH` set, CI submits the store build with its source zip, the version's reviewer notes from [AMO-SUBMISSION.md](AMO-SUBMISSION.md) (`### X.Y.Z reviewer notes`) and its release notes from [amo/LISTING.md](amo/LISTING.md) (`## Release notes for X.Y.Z`), so write both before tagging; check the review on AMO. Otherwise submit it by hand (below).
+4. The tag starts `.github/workflows/release.yml`. It builds and lints everything once, attests every file, creates a GitHub release with `foxwright-store-X.Y.Z.zip`, `foxwright-full-X.Y.Z.zip` and `foxwright-source-X.Y.Z.zip` and the CHANGELOG section as notes, and, depending on the variables set in the one-time setup below, also signs the full build, submits the store build to AMO and publishes to npm. A failed signing of the full build does not stop the release; it is then published without the `.xpi`. If a later job fails, use **Re-run failed jobs** (the built files are kept for 3 days); a full re-run would rebuild, and AMO refuses the same version twice.
+5. With `AMO_SUBMIT` set, CI submits the store build with its source zip, the version's reviewer notes from [AMO-SUBMISSION.md](AMO-SUBMISSION.md) (`### X.Y.Z reviewer notes`) and its release notes from [amo/LISTING.md](amo/LISTING.md) (`## Release notes for X.Y.Z`), so write both before tagging; check the review on AMO. Otherwise submit it by hand (below).
 
 ## One-time setup
 
@@ -28,9 +28,14 @@ The release workflow gives each secret and write permission to one small job; bu
 ### Repository settings (about 5 minutes)
 
 1. Settings → Environments → **New environment** `amo`, then `npm`. For each: *Deployment branches and tags* → **Selected branches and tags** → add a **tag** rule `v*`. (Required reviewers are optional; with them, each release waits for a click per environment.)
-2. Settings → Secrets and variables → Actions → **Variables**: add `AMO_PUBLISH` = `true` and `NPM_PUBLISH` = `true` once the matching setup below is done. Without them, the release only builds, attests and creates the GitHub release.
-3. Settings → Rules → Rulesets → **New tag ruleset**: target `v*`, restrict updates and deletions, so a released tag can't be moved.
-4. Settings → General → Releases → enable **immutable releases**, so released files can't be replaced.
+2. Settings → Secrets and variables → Actions → **Variables**, each set to `true` once the matching setup below is done:
+   - `AMO_SUBMIT`: submit the store build to the listed channel on AMO.
+   - `AMO_SIGN_FULL`: sign the full build (unlisted) and attach the `.xpi` to the release. The full build has `javascript_tool` and may be rejected even unlisted (see [AMO-SUBMISSION.md](AMO-SUBMISSION.md)); leave it unset to skip.
+   - `NPM_PUBLISH`: publish the helper to npm.
+
+   Without them, the release only builds, attests and creates the GitHub release.
+3. Optional: Settings → Rules → Rulesets → **New tag ruleset**: target `v*`, restrict updates and deletions, so a released tag can't be moved.
+4. Optional: Settings → General → Releases → enable **immutable releases**, so released files can't be replaced. Files can then no longer be attached to a published release either, for example an `.xpi` signed by hand later.
 
 ### npm (about 5 minutes)
 
@@ -52,7 +57,7 @@ The npm package `foxwright-firefox` is the helper plus MCP server that `npx foxw
 1. Make or sign in to a Firefox account at <https://addons.mozilla.org/developers/>.
 2. For automatic signing of the full build and submission of the store build, create API keys at <https://addons.mozilla.org/developers/addon/api/key/> and add them as the secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` of the **`amo` environment** (Settings → Environments → amo), not as repository secrets. Delete repository secrets of the same name if they exist.
 
-## Submitting the store build by hand (without `AMO_PUBLISH`, or the first time)
+## Submitting the store build by hand (without `AMO_SUBMIT`, or the first time)
 
 1. From the GitHub release, download `foxwright-store-X.Y.Z.zip` and `foxwright-source-X.Y.Z.zip` (or build them yourself: `npm run package && bash scripts/make-source-zip.sh`).
 2. On AMO: *Submit a New Add-on* (first time) or *Upload New Version*, choose **On this site** and **Firefox (desktop) only**, and upload the store zip.

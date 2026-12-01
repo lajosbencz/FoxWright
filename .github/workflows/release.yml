@@ -3,12 +3,13 @@ name: Release
 # Push a tag like v0.4.0 (after `node scripts/version.mjs bump 0.4.0` and a commit). One job per privilege:
 #  - build:          no secrets, read-only. Builds and lints both extension builds, the source zip,
 #                    the npm tarball and the release notes once; later jobs only use these files.
-#  - amo-sign:       (repo variable AMO_PUBLISH=true) signs the full build (unlisted) with the AMO
-#                    secrets of environment `amo`.
+#  - amo-sign:       (repo variable AMO_SIGN_FULL=true) signs the full build (unlisted) with the
+#                    AMO secrets of environment `amo`. If it fails, the release goes on without
+#                    the .xpi.
 #  - attest:         Sigstore build provenance for every released file.
 #  - github-release: GitHub release with the zips (and the signed .xpi).
-#  - amo-submit:     (AMO_PUBLISH=true) submits the store build and its source zip to the listed
-#                    channel on addons.mozilla.org; AMO reviews it before it goes live.
+#  - amo-submit:     (repo variable AMO_SUBMIT=true) submits the store build and its source zip to
+#                    the listed channel on addons.mozilla.org; AMO reviews it before it goes live.
 #  - npm-publish:    (repo variable NPM_PUBLISH=true) publishes the built tarball to npm with
 #                    trusted publishing (OIDC, environment `npm`); npm adds provenance itself.
 # Verifying a release: docs/RELEASE.md.
@@ -72,7 +73,7 @@ jobs:
 
   amo-sign:
     needs: build
-    if: github.repository == 'william-ricchiuti/FoxWright' && vars.AMO_PUBLISH == 'true'
+    if: github.repository == 'william-ricchiuti/FoxWright' && vars.AMO_SIGN_FULL == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: amo
@@ -110,8 +111,8 @@ jobs:
 
   attest:
     needs: [build, amo-sign]
-    # amo-sign is optional: run when it succeeded or was skipped.
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.amo-sign.result != 'failure' }}
+    # Waits for amo-sign to attest its .xpi, but runs whether it succeeded, failed or was skipped.
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -157,7 +158,7 @@ jobs:
 
   amo-submit:
     needs: [build, github-release]
-    if: ${{ !cancelled() && needs.github-release.result == 'success' && github.repository == 'william-ricchiuti/FoxWright' && vars.AMO_PUBLISH == 'true' }}
+    if: ${{ !cancelled() && needs.github-release.result == 'success' && github.repository == 'william-ricchiuti/FoxWright' && vars.AMO_SUBMIT == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: amo

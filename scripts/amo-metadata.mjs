@@ -10,10 +10,14 @@ if (!version || !out) {
   process.exit(2);
 }
 
-// The first fenced block after the heading line that starts with `heading`.
+// AMO's limit for reviewer notes is about 3,000 characters.
+const APPROVAL_MAX = 3000;
+
+// The first fenced block after the heading line that is `heading`, optionally followed by a space and more
+// text (so `0.8.1` does not match a `0.8.10` heading).
 function block(file, heading) {
   const lines = fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').split('\n');
-  const start = lines.findIndex((l) => l.startsWith(heading));
+  const start = lines.findIndex((l) => l === heading || l.startsWith(`${heading} `));
   if (start < 0) return null;
   const open = lines.findIndex((l, i) => i > start && l.startsWith('```'));
   const close = lines.findIndex((l, i) => i > open && l.startsWith('```'));
@@ -28,4 +32,6 @@ if (approval) meta.version.approval_notes = approval;
 if (release) meta.version.release_notes = { 'en-US': release };
 for (const [name, found] of [['reviewer notes', approval], ['release notes', release]])
   if (!found) console.log(`::warning::No ${name} for ${version} in the docs; AMO gets the version without them.`);
+if (approval && approval.length > APPROVAL_MAX)
+  console.log(`::warning::Reviewer notes for ${version} have ${approval.length} characters; AMO accepts about ${APPROVAL_MAX}.`);
 fs.writeFileSync(out, `${JSON.stringify(meta, null, 2)}\n`);
